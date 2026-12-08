@@ -1965,8 +1965,14 @@ html.nsopen,html.nsopen body{overflow:hidden}
     }
   }
   async function plExportPdf(p){
-    var keys=Object.keys(p.days).sort(),M=plMap(),W=1754,H=1240,PAD=56,COLS=5,jpgs=[];
-    var c=document.createElement("canvas");c.width=W;c.height=H;var ctx=c.getContext("2d");
+    var keys=Object.keys(p.days).sort(),M=plMap(),W=1754,H=1240,SC=2,PAD=48,COLS=5,jpgs=[];
+    var c=document.createElement("canvas");c.width=W*SC;c.height=H*SC;
+    var ctx=c.getContext("2d");
+    function rrect(x,y,w,h,r){
+      ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+      ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+      ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+    }
     function wrap(tx,mw){
       var words=String(tx||"").split(/\s+/),lines=[],buf="";
       words.forEach(function(w){var t=buf?buf+" "+w:w;if(ctx.measureText(t).width>mw&&buf){lines.push(buf);buf=w;}else buf=t;});
@@ -1975,33 +1981,47 @@ html.nsopen,html.nsopen body{overflow:hidden}
     var chunks=[];for(var i=0;i<keys.length;i+=COLS)chunks.push(keys.slice(i,i+COLS));
     for(var pi=0;pi<chunks.length;pi++){
       var grp=chunks[pi],n=grp.length,colW=(W-PAD*2)/n;
-      ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
-      ctx.fillStyle="#1e293b";ctx.direction="rtl";ctx.textAlign="right";ctx.font="bold 34px Tahoma,Arial,sans-serif";
-      ctx.fillText((p.name||"جدول المذاكرة")+" ("+(pi+1)+"/"+chunks.length+")",W-PAD,70);
-      var topY=105,hdrH=76,rowH=(H-topY-hdrH-PAD)/2;
+      ctx.setTransform(SC,0,0,SC,0,0);
+      ctx.fillStyle="#f8fafc";ctx.fillRect(0,0,W,H);
+      ctx.fillStyle="#1e293b";ctx.direction="rtl";ctx.textAlign="right";ctx.font="bold 32px 'Readex Pro',Tahoma,Arial,sans-serif";
+      ctx.fillText((p.name||"جدول المذاكرة")+" ("+(pi+1)+"/"+chunks.length+")",W-PAD,64);
+      ctx.fillStyle="#64748b";ctx.direction="ltr";ctx.textAlign="left";ctx.font="600 18px 'Readex Pro',Tahoma,Arial,sans-serif";
+      ctx.fillText("Munjiz · "+plLabel(keys[0])+" → "+plLabel(keys[keys.length-1]),PAD,62);
+      var topY=94,hdrH=74,rowH=(H-topY-hdrH-PAD)/2;
       grp.forEach(function(k,idx){
-        var x=W-PAD-(idx+1)*colW,dt=new Date(k+"T12:00:00");
-        ctx.fillStyle="#2f3e50";ctx.fillRect(x+3,topY,colW-6,hdrH);
-        ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.font="bold 24px Tahoma,Arial,sans-serif";
-        ctx.fillText(QN[dt.getDay()]+" "+dt.getDate()+"/"+(dt.getMonth()+1),x+colW/2,topY+47);
-        [["s","هذاكر",topY+hdrH,"#f8fafc"],["r","هراجع",topY+hdrH+rowH,"#f1f5f9"]].forEach(function(rw){
-          var ry=rw[2],d=p.days[k]||{};
-          ctx.fillStyle=rw[3];ctx.fillRect(x+3,ry+4,colW-6,rowH-8);
-          ctx.strokeStyle="#cbd5e1";ctx.lineWidth=2;ctx.strokeRect(x+3,ry+4,colW-6,rowH-8);
-          ctx.fillStyle="#0f172a";ctx.textAlign="right";ctx.font="bold 21px Tahoma,Arial,sans-serif";
-          ctx.fillText(rw[1],x+colW-14,ry+34);
-          var y=ry+66,arr=d[rw[0]]||[];
-          ctx.font="18px Tahoma,Arial,sans-serif";
+        var x=W-PAD-(idx+1)*colW,cw=colW-10,cx=x+5,dt=new Date(k+"T12:00:00");
+        ctx.fillStyle="#2f3e50";rrect(cx,topY,cw,hdrH-4,14);ctx.fill();
+        ctx.fillStyle="#ffffff";ctx.direction="rtl";ctx.textAlign="center";ctx.font="bold 23px 'Readex Pro',Tahoma,Arial,sans-serif";
+        ctx.fillText(QN[dt.getDay()]+" "+dt.getDate()+"/"+(dt.getMonth()+1),cx+cw/2,topY+44);
+        [["s","📖 هذاكر",topY+hdrH,"#ffffff","#2f3e50"],["r","🔁 هراجع",topY+hdrH+rowH,"#ffffff","#b45309"]].forEach(function(rw){
+          var ry=rw[2]+4,rh=rowH-10,d=p.days[k]||{};
+          ctx.fillStyle=rw[3];rrect(cx,ry,cw,rh,14);ctx.fill();
+          ctx.strokeStyle="#cbd5e1";ctx.lineWidth=1.5;rrect(cx,ry,cw,rh,14);ctx.stroke();
+          ctx.fillStyle="#f1f5f9";rrect(cx+1,ry+1,cw-2,42,13);ctx.fill();
+          ctx.fillStyle=rw[4];ctx.direction="rtl";ctx.textAlign="right";ctx.font="bold 20px 'Readex Pro',Tahoma,Arial,sans-serif";
+          ctx.fillText(rw[1],cx+cw-14,ry+29);
+          var y=ry+54,arr=d[rw[0]]||[];
           arr.forEach(function(lk){
-            if(y>ry+rowH-16)return;
-            var it=M[lk],ok=d.ok&&d.ok[rw[0]+"|"+lk],txt=(ok?"✓ ":"• ")+(it?it.name:lk.split("|").pop());
-            ctx.fillStyle=ok?"#64748b":"#1e293b";
-            wrap(txt,colW-28).forEach(function(ln){if(y<=ry+rowH-14){ctx.fillText(ln,x+colW-14,y);y+=24;}});
-            y+=6;
+            if(y>ry+rh-28)return;
+            var it=M[lk],subj=(it&&it.subject)||"",sc=SUBJC[subj]||"#64748b",ok=d.ok&&d.ok[rw[0]+"|"+lk];
+            var title=(ok?"✓ ":"")+(it?it.name:lk.split("|").pop());
+            ctx.font="600 16.5px Tahoma,Arial,sans-serif";
+            var lines=wrap(title,cw-34),boxH=14+lines.length*22+(subj?18:0);
+            if(y+boxH>ry+rh-8)return;
+            ctx.fillStyle=hexA(sc,0.11);rrect(cx+10,y,cw-20,boxH,9);ctx.fill();
+            ctx.fillStyle=sc;rrect(cx+10,y,6,boxH,3);ctx.fill();
+            var ty=y+21;
+            if(subj){
+              ctx.fillStyle=sc;ctx.direction="ltr";ctx.textAlign="left";ctx.font="bold 13px Tahoma,Arial,sans-serif";
+              ctx.fillText(subj,cx+24,ty);ty+=20;
+            }
+            ctx.fillStyle=ok?"#64748b":"#0f172a";ctx.direction="ltr";ctx.textAlign="left";ctx.font="600 16.5px Tahoma,Arial,sans-serif";
+            lines.forEach(function(ln){ctx.fillText(ln,cx+24,ty);ty+=22;});
+            y+=boxH+8;
           });
         });
       });
-      var ab=await new Promise(function(res){c.toBlob(function(b){b.arrayBuffer().then(res);},"image/jpeg",0.94);});
+      var ab=await new Promise(function(res){c.toBlob(function(b){b.arrayBuffer().then(res);},"image/jpeg",0.98);});
       jpgs.push({w:W,h:H,u8:new Uint8Array(ab)});
     }
     return window._buildPdf(jpgs);
@@ -3978,12 +3998,12 @@ html.nsopen,html.nsopen body{overflow:hidden}
   renderList();renderProgress();tick();setInterval(tick,1000);
 })();
 </script>
-<!--v202612081305-->
+<!--v202612081320-->
 
 
 <script>
 (function(){
-  var V="202612081305",NEWS="اتضاف قسم تعديل وتحويل الملفات (PDF / Word / PowerPoint / صور).";
+  var V="202612081320",NEWS="اتضاف قسم تعديل وتحويل الملفات (PDF / Word / PowerPoint / صور).";
   try{
     var seen=localStorage.getItem("app-version");localStorage.setItem("app-version",V);
     if(!seen||seen===V)return;
